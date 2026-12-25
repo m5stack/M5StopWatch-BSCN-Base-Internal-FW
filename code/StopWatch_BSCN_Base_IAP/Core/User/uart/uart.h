@@ -8,7 +8,7 @@ extern "C" {
 #include "main.h"
 #include "iap_task.h"
 
-#define UART_PORT   GPIOA /* USART1 half-duplex pin / USART1 半双工引脚 */
+#define UART_PORT GPIOA /* USART1 half-duplex pin / USART1 半双工引脚 */
 
 extern uint8_t APP_UsartRxPacket[IAP_RX_PACKET_MAX_SIZE];
 extern volatile uint16_t APP_UsartRxPacketLength;

@@ -5,9 +5,10 @@
 #include "sys_timer.h"
 
 volatile uint8_t sd_card_inserted = 0U;
-volatile uint8_t lora_reset_flag = LORA_RESET_IDLE;
+volatile uint8_t lora_reset_flag  = LORA_RESET_IDLE;
 
-static void APP_GpioOutputConfig(GPIO_TypeDef *GPIOx, uint32_t pin, uint32_t output_type, uint32_t pull, uint8_t default_level)
+static void APP_GpioOutputConfig(GPIO_TypeDef *GPIOx, uint32_t pin, uint32_t output_type, uint32_t pull,
+                                 uint8_t default_level)
 {
     /* Set output level before enabling output mode to avoid glitches */
     LL_GPIO_InitTypeDef GPIO_InitStruct = {0};
@@ -42,24 +43,19 @@ void APP_GPIOConfig(void)
     GPIOB_CLK_ENABLE();
 
     /* SEN_PWR_EN: active-low push-pull output, no pull, default high (off) */
-    APP_GpioOutputConfig(SEN_PWR_EN_GPIO_PORT, SEN_PWR_EN_GPIO_PIN,
-                         LL_GPIO_OUTPUT_PUSHPULL, LL_GPIO_PULL_NO, 1);
+    APP_GpioOutputConfig(SEN_PWR_EN_GPIO_PORT, SEN_PWR_EN_GPIO_PIN, LL_GPIO_OUTPUT_PUSHPULL, LL_GPIO_PULL_NO, 1);
 
     /* LORA_SW: push-pull output, no pull, default low */
-    APP_GpioOutputConfig(LORA_SW_GPIO_PORT, LORA_SW_GPIO_PIN,
-                         LL_GPIO_OUTPUT_PUSHPULL, LL_GPIO_PULL_NO, 0);
+    APP_GpioOutputConfig(LORA_SW_GPIO_PORT, LORA_SW_GPIO_PIN, LL_GPIO_OUTPUT_PUSHPULL, LL_GPIO_PULL_NO, 0);
 
     /* LORA_PWR_EN: active-low push-pull output, no pull, default high (off) */
-    APP_GpioOutputConfig(LORA_PWR_EN_GPIO_PORT, LORA_PWR_EN_GPIO_PIN,
-                         LL_GPIO_OUTPUT_PUSHPULL, LL_GPIO_PULL_NO, 1);
+    APP_GpioOutputConfig(LORA_PWR_EN_GPIO_PORT, LORA_PWR_EN_GPIO_PIN, LL_GPIO_OUTPUT_PUSHPULL, LL_GPIO_PULL_NO, 1);
 
     /* LORA_RST: push-pull output, no pull, default high */
-    APP_GpioOutputConfig(LORA_RST_GPIO_PORT, LORA_RST_GPIO_PIN,
-                         LL_GPIO_OUTPUT_PUSHPULL, LL_GPIO_PULL_NO, 1);
+    APP_GpioOutputConfig(LORA_RST_GPIO_PORT, LORA_RST_GPIO_PIN, LL_GPIO_OUTPUT_PUSHPULL, LL_GPIO_PULL_NO, 1);
 
     /* TF_PWR_EN: active-low push-pull output, no pull, default high (off) */
-    APP_GpioOutputConfig(TF_PWR_EN_GPIO_PORT, TF_PWR_EN_GPIO_PIN,
-                         LL_GPIO_OUTPUT_PUSHPULL, LL_GPIO_PULL_NO, 1);
+    APP_GpioOutputConfig(TF_PWR_EN_GPIO_PORT, TF_PWR_EN_GPIO_PIN, LL_GPIO_OUTPUT_PUSHPULL, LL_GPIO_PULL_NO, 1);
 
     /* SD_DET: input with pull-up */
     APP_GpioInputConfig(SD_DET_GPIO_PORT, SD_DET_GPIO_PIN, LL_GPIO_PULL_UP);
@@ -67,8 +63,7 @@ void APP_GPIOConfig(void)
 
 void APP_SdCardDetect(void)
 {
-    sd_card_inserted = (LL_GPIO_IsInputPinSet(SD_DET_GPIO_PORT,
-                                              SD_DET_GPIO_PIN) == 0U) ? 1U : 0U;
+    sd_card_inserted = (LL_GPIO_IsInputPinSet(SD_DET_GPIO_PORT, SD_DET_GPIO_PIN) == 0U) ? 1U : 0U;
 }
 
 void APP_SenPowerSet(uint8_t enable)
@@ -109,17 +104,10 @@ void APP_TfPowerSet(uint8_t enable)
 
 void APP_ControlOutputsSet(uint8_t mask)
 {
-    const uint32_t enable_pins = SEN_PWR_EN_GPIO_PIN | LORA_SW_GPIO_PIN |
-                                 LORA_PWR_EN_GPIO_PIN | TF_PWR_EN_GPIO_PIN;
-    const uint32_t active_low_pins = SEN_PWR_EN_GPIO_PIN |
-                                     LORA_PWR_EN_GPIO_PIN |
-                                     TF_PWR_EN_GPIO_PIN;
-    const uint32_t logical_enable_pins =
-        (((uint32_t)mask & 0x07U) << 3U) |
-        (((uint32_t)mask & 0x08U) >> 3U);
-    const uint32_t set_pins =
-        (active_low_pins & ~logical_enable_pins) |
-        (LORA_SW_GPIO_PIN & logical_enable_pins);
+    const uint32_t enable_pins     = SEN_PWR_EN_GPIO_PIN | LORA_SW_GPIO_PIN | LORA_PWR_EN_GPIO_PIN | TF_PWR_EN_GPIO_PIN;
+    const uint32_t active_low_pins = SEN_PWR_EN_GPIO_PIN | LORA_PWR_EN_GPIO_PIN | TF_PWR_EN_GPIO_PIN;
+    const uint32_t logical_enable_pins = (((uint32_t)mask & 0x07U) << 3U) | (((uint32_t)mask & 0x08U) >> 3U);
+    const uint32_t set_pins = (active_low_pins & ~logical_enable_pins) | (LORA_SW_GPIO_PIN & logical_enable_pins);
 
     LL_GPIO_ResetOutputPin(GPIOB, enable_pins & ~set_pins);
     LL_GPIO_SetOutputPin(GPIOB, set_pins);
@@ -130,20 +118,16 @@ uint8_t APP_ControlOutputsGet(void)
     uint8_t mask = 0U;
 
     /* Convert physical GPIO levels back to logical enable states. */
-    if (LL_GPIO_IsOutputPinSet(SEN_PWR_EN_GPIO_PORT,
-                               SEN_PWR_EN_GPIO_PIN) == 0U) {
+    if (LL_GPIO_IsOutputPinSet(SEN_PWR_EN_GPIO_PORT, SEN_PWR_EN_GPIO_PIN) == 0U) {
         mask |= 0x01U;
     }
-    if (LL_GPIO_IsOutputPinSet(LORA_SW_GPIO_PORT,
-                               LORA_SW_GPIO_PIN) != 0U) {
+    if (LL_GPIO_IsOutputPinSet(LORA_SW_GPIO_PORT, LORA_SW_GPIO_PIN) != 0U) {
         mask |= 0x02U;
     }
-    if (LL_GPIO_IsOutputPinSet(LORA_PWR_EN_GPIO_PORT,
-                               LORA_PWR_EN_GPIO_PIN) == 0U) {
+    if (LL_GPIO_IsOutputPinSet(LORA_PWR_EN_GPIO_PORT, LORA_PWR_EN_GPIO_PIN) == 0U) {
         mask |= 0x04U;
     }
-    if (LL_GPIO_IsOutputPinSet(TF_PWR_EN_GPIO_PORT,
-                               TF_PWR_EN_GPIO_PIN) == 0U) {
+    if (LL_GPIO_IsOutputPinSet(TF_PWR_EN_GPIO_PORT, TF_PWR_EN_GPIO_PIN) == 0U) {
         mask |= 0x08U;
     }
 
@@ -158,7 +142,7 @@ void APP_LoraReset(void)
         /* Pull the LoRa reset pin low and start the 100 ms timer. */
         LL_GPIO_ResetOutputPin(LORA_RST_GPIO_PORT, LORA_RST_GPIO_PIN);
         reset_start_tick = Get_SysTick_Counter();
-        lora_reset_flag = LORA_RESET_ACTIVE;
+        lora_reset_flag  = LORA_RESET_ACTIVE;
     } else if ((lora_reset_flag == LORA_RESET_ACTIVE) &&
                ((uint32_t)(Get_SysTick_Counter() - reset_start_tick) >= 100U)) {
         /* Release the LoRa reset pin after 100 ms. */

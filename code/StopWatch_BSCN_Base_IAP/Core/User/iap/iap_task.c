@@ -15,8 +15,7 @@ static uint32_t s_page_buffer[IAP_PAGE_SIZE / sizeof(uint32_t)];
 /* Decode a big-endian 32-bit field / 解析大端 32 位字段. */
 static uint32_t read_be32(const uint8_t *data)
 {
-    return ((uint32_t)data[0] << 24U) | ((uint32_t)data[1] << 16U) |
-           ((uint32_t)data[2] << 8U) | data[3];
+    return ((uint32_t)data[0] << 24U) | ((uint32_t)data[1] << 16U) | ((uint32_t)data[2] << 8U) | data[3];
 }
 
 /* Calculate CRC for a protocol payload / 计算协议数据的 CRC. */
@@ -56,19 +55,16 @@ static uint32_t iap_crc_flash(uint32_t address, uint32_t length)
 /* Validate APP vectors and image CRC / 校验 APP 向量表和镜像 CRC. */
 static uint8_t iap_app_is_valid(void)
 {
-    const uint32_t app_msp = *(const uint32_t *)IAP_APP_ADDR;
+    const uint32_t app_msp   = *(const uint32_t *)IAP_APP_ADDR;
     const uint32_t app_reset = *(const uint32_t *)(IAP_APP_ADDR + 4U);
 
-    if ((app_msp < SRAM_BASE) || (app_msp > (SRAM_END + 1U)) ||
-        ((app_msp & 0x03U) != 0U)) {
+    if ((app_msp < SRAM_BASE) || (app_msp > (SRAM_END + 1U)) || ((app_msp & 0x03U) != 0U)) {
         return 0U;
     }
-    if ((app_reset < IAP_APP_ADDR) || (app_reset >= IAP_APP_ADDR_MAX) ||
-        ((app_reset & 1U) == 0U)) {
+    if ((app_reset < IAP_APP_ADDR) || (app_reset >= IAP_APP_ADDR_MAX) || ((app_reset & 1U) == 0U)) {
         return 0U;
     }
-    return (iap_crc_flash(IAP_APP_ADDR, IAP_APP_LENGTH - 4U) ==
-            *(const uint32_t *)IAP_FW_CRC_ADDR) ? 1U : 0U;
+    return (iap_crc_flash(IAP_APP_ADDR, IAP_APP_LENGTH - 4U) == *(const uint32_t *)IAP_FW_CRC_ADDR) ? 1U : 0U;
 }
 
 static void flash_clear_flags(void)
@@ -83,8 +79,7 @@ static uint8_t flash_wait(void)
 {
     while (LL_FLASH_IsActiveFlag_BUSY(FLASH) != 0U) {
     }
-    if ((LL_FLASH_IsActiveFlag_WRPERR(FLASH) != 0U) ||
-        (LL_FLASH_IsActiveFlag_OPTVERR(FLASH) != 0U)) {
+    if ((LL_FLASH_IsActiveFlag_WRPERR(FLASH) != 0U) || (LL_FLASH_IsActiveFlag_OPTVERR(FLASH) != 0U)) {
         return 0U;
     }
     if (LL_FLASH_IsActiveFlag_EOP(FLASH) != 0U) {
@@ -196,8 +191,7 @@ static uint8_t flash_write_page(uint32_t address, const uint8_t *data)
 
 static uint8_t iap_page_address_is_valid(uint32_t address)
 {
-    if ((address < IAP_APP_ADDR) ||
-        (address > (IAP_WRITE_ADDR_MAX - IAP_PAGE_SIZE))) {
+    if ((address < IAP_APP_ADDR) || (address > (IAP_WRITE_ADDR_MAX - IAP_PAGE_SIZE))) {
         return 0U;
     }
     return (((address - IAP_APP_ADDR) % IAP_PAGE_SIZE) == 0U) ? 1U : 0U;
@@ -207,29 +201,30 @@ static uint8_t iap_page_address_is_valid(uint32_t address)
 /* 切换到 APP 栈后直接跳转，不再访问 IAP 栈。 */
 __attribute__((naked, noreturn)) static void start_app(uint32_t msp, uint32_t reset)
 {
-    __ASM volatile ("msr msp, r0\n"
-                    "cpsie i\n"
-                    "bx r1\n");
+    __ASM volatile(
+        "msr msp, r0\n"
+        "cpsie i\n"
+        "bx r1\n");
 }
 
 /* Jump to APP after disabling bootloader interrupts / 关闭引导程序中断后跳转 APP. */
 static void jump_to_app(void)
 {
-    const uint32_t app_msp = *(const uint32_t *)IAP_APP_ADDR;
+    const uint32_t app_msp   = *(const uint32_t *)IAP_APP_ADDR;
     const uint32_t app_reset = *(const uint32_t *)(IAP_APP_ADDR + 4U);
 
     if (iap_app_is_valid() == 0U) {
         return;
     }
     __disable_irq();
-    USART1->CR1 = 0U;
-    USART1->CR3 = 0U;
+    USART1->CR1   = 0U;
+    USART1->CR3   = 0U;
     SysTick->CTRL = 0U;
     SysTick->LOAD = 0U;
-    SysTick->VAL = 0U;
+    SysTick->VAL  = 0U;
     NVIC->ICER[0] = 0xFFFFFFFFU;
     NVIC->ICPR[0] = 0xFFFFFFFFU;
-    SCB->VTOR = IAP_APP_ADDR;
+    SCB->VTOR     = IAP_APP_ADDR;
     __DSB();
     __ISB();
     start_app(app_msp, app_reset);
@@ -244,8 +239,7 @@ static void iap_send_status(iap_status_t status)
 /* Process one START packet / 处理一个 START 数据包. */
 static iap_status_t iap_start_upgrade(const uint8_t *packet)
 {
-    if ((packet[1] != IAP_TYPE_START) ||
-        (packet[2] != IAP_TARGET_SINGLE_APP)) {
+    if ((packet[1] != IAP_TYPE_START) || (packet[2] != IAP_TARGET_SINGLE_APP)) {
         return IAP_RES_PARAM_INVALID;
     }
     if (iap_crc_bytes(&packet[1], 2U) != read_be32(&packet[3])) {
@@ -255,14 +249,14 @@ static iap_status_t iap_start_upgrade(const uint8_t *packet)
         return IAP_RES_FLASH_ERR;
     }
     s_expected_addr = IAP_APP_ADDR;
-    s_iap_state = IAP_STATE_RECEIVING;
+    s_iap_state     = IAP_STATE_RECEIVING;
     return IAP_RES_OK;
 }
 
 /* Process one DATA or END packet / 处理一个 DATA 或 END 数据包. */
 static iap_status_t iap_write_data_frame(const uint8_t *packet)
 {
-    const uint8_t type = packet[1];
+    const uint8_t type     = packet[1];
     const uint32_t address = read_be32(&packet[2]);
 
     if ((type != IAP_TYPE_DATA) && (type != IAP_TYPE_END)) {
@@ -272,9 +266,7 @@ static iap_status_t iap_write_data_frame(const uint8_t *packet)
         return IAP_RES_VERIFY_CRC;
     }
     if ((iap_page_address_is_valid(address) == 0U) ||
-        ((type == IAP_TYPE_END) &&
-         (address != IAP_APP_LAST_PAGE_ADDR) &&
-         (address != IAP_USER_LAST_PAGE_ADDR)) ||
+        ((type == IAP_TYPE_END) && (address != IAP_APP_LAST_PAGE_ADDR) && (address != IAP_USER_LAST_PAGE_ADDR)) ||
         ((type == IAP_TYPE_DATA) && (address == IAP_USER_LAST_PAGE_ADDR))) {
         return IAP_RES_ADDR_LOGIC;
     }
@@ -289,8 +281,7 @@ static iap_status_t iap_write_data_frame(const uint8_t *packet)
         return IAP_RES_ADDR_LOGIC;
     }
     if (type == IAP_TYPE_END) {
-        const uint32_t expected_end =
-            (address == IAP_APP_LAST_PAGE_ADDR) ? IAP_APP_ADDR_MAX : IAP_WRITE_ADDR_MAX;
+        const uint32_t expected_end = (address == IAP_APP_LAST_PAGE_ADDR) ? IAP_APP_ADDR_MAX : IAP_WRITE_ADDR_MAX;
 
         if ((s_expected_addr != expected_end) || (iap_app_is_valid() == 0U)) {
             return IAP_RES_VERIFY_CRC;
@@ -302,27 +293,22 @@ static iap_status_t iap_write_data_frame(const uint8_t *packet)
 /* Dispatch a received packet and return its status / 分发接收数据包并返回状态. */
 static void iap_process_packet(const uint8_t *packet, uint16_t length)
 {
-    iap_status_t status = IAP_RES_CMD_FAIL;
+    iap_status_t status     = IAP_RES_CMD_FAIL;
     uint8_t reset_after_ack = 0U;
 
     s_last_tick = millis();
     if ((length == 1U) && (packet[0] == IAP_ENABLE_COMMAND)) {
-        if ((s_iap_state == IAP_STATE_WAIT_ENABLE) ||
-            (s_iap_state == IAP_STATE_WAIT_START)) {
+        if ((s_iap_state == IAP_STATE_WAIT_ENABLE) || (s_iap_state == IAP_STATE_WAIT_START)) {
             s_iap_state = IAP_STATE_WAIT_START;
             APP_UsartSetFrameMode(1U);
             status = IAP_RES_OK;
         }
-    } else if (((length == IAP_START_FRAME_SIZE) ||
-                (length == IAP_DATA_FRAME_SIZE)) &&
-               (packet[0] == IAP_FRAME_HEADER) &&
-               (packet[length - 1U] == IAP_FRAME_TAIL)) {
+    } else if (((length == IAP_START_FRAME_SIZE) || (length == IAP_DATA_FRAME_SIZE)) &&
+               (packet[0] == IAP_FRAME_HEADER) && (packet[length - 1U] == IAP_FRAME_TAIL)) {
         if ((length == IAP_START_FRAME_SIZE) &&
-            ((s_iap_state == IAP_STATE_WAIT_START) ||
-             (s_iap_state == IAP_STATE_RECEIVING))) {
+            ((s_iap_state == IAP_STATE_WAIT_START) || (s_iap_state == IAP_STATE_RECEIVING))) {
             status = iap_start_upgrade(packet);
-        } else if ((length == IAP_DATA_FRAME_SIZE) &&
-                   (s_iap_state == IAP_STATE_RECEIVING)) {
+        } else if ((length == IAP_DATA_FRAME_SIZE) && (s_iap_state == IAP_STATE_RECEIVING)) {
             status = iap_write_data_frame(packet);
             if ((status == IAP_RES_OK) && (packet[1] == IAP_TYPE_END)) {
                 reset_after_ack = 1U;
@@ -340,18 +326,17 @@ static void iap_process_packet(const uint8_t *packet, uint16_t length)
 
 void APP_IapInit(void)
 {
-    s_iap_state = IAP_STATE_WAIT_ENABLE;
+    s_iap_state     = IAP_STATE_WAIT_ENABLE;
     s_expected_addr = IAP_APP_ADDR;
-    s_last_tick = millis();
+    s_last_tick     = millis();
     APP_UsartSetFrameMode(0U);
 }
 
 void APP_IapTask(void)
 {
     uint8_t packet[IAP_RX_PACKET_MAX_SIZE];
-    uint16_t length = 0U;
-    const uint32_t timeout = (s_iap_state == IAP_STATE_RECEIVING) ?
-                             IAP_TRANSFER_TIMEOUT_MS : IAP_WAIT_ENABLE_MS;
+    uint16_t length        = 0U;
+    const uint32_t timeout = (s_iap_state == IAP_STATE_RECEIVING) ? IAP_TRANSFER_TIMEOUT_MS : IAP_WAIT_ENABLE_MS;
 
     if (APP_UsartTakePacket(packet, sizeof(packet), &length) != 0U) {
         iap_process_packet(packet, length);

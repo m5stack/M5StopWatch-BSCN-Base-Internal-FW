@@ -12,7 +12,7 @@ static volatile uint8_t s_frame_mode;
 /* Reset the ISR packet parser / 复位中断接收组包状态. */
 static void reset_parser(void)
 {
-    s_rx_index = 0U;
+    s_rx_index         = 0U;
     s_rx_expected_size = 0U;
 }
 
@@ -37,7 +37,7 @@ static void parse_rx_byte(uint8_t byte)
             APP_UsartRxPacketLength = 1U;
         } else if (byte == IAP_FRAME_HEADER) {
             APP_UsartRxPacket[0] = byte;
-            s_rx_index = 1U;
+            s_rx_index           = 1U;
         }
         return;
     }
@@ -69,15 +69,11 @@ void APP_ConfigUsart(USART_TypeDef *USARTx)
     RCC->IOPENR |= RCC_IOPENR_GPIOAEN;
     RCC->APBENR2 |= RCC_APBENR2_USART1EN;
 
-    UART_PORT->MODER = (UART_PORT->MODER & ~GPIO_MODER_MODE3_Msk) |
-                       GPIO_MODER_MODE3_1;
+    UART_PORT->MODER = (UART_PORT->MODER & ~GPIO_MODER_MODE3_Msk) | GPIO_MODER_MODE3_1;
     UART_PORT->OTYPER |= GPIO_OTYPER_OT3;
-    UART_PORT->OSPEEDR = (UART_PORT->OSPEEDR & ~GPIO_OSPEEDR_OSPEED3_Msk) |
-                         GPIO_OSPEEDR_OSPEED3;
-    UART_PORT->PUPDR = (UART_PORT->PUPDR & ~GPIO_PUPDR_PUPD3_Msk) |
-                      GPIO_PUPDR_PUPD3_0;
-    UART_PORT->AFR[0] = (UART_PORT->AFR[0] & ~GPIO_AFRL_AFSEL3_Msk) |
-                       GPIO_AFRL_AFSEL3_0;
+    UART_PORT->OSPEEDR = (UART_PORT->OSPEEDR & ~GPIO_OSPEEDR_OSPEED3_Msk) | GPIO_OSPEEDR_OSPEED3;
+    UART_PORT->PUPDR   = (UART_PORT->PUPDR & ~GPIO_PUPDR_PUPD3_Msk) | GPIO_PUPDR_PUPD3_0;
+    UART_PORT->AFR[0]  = (UART_PORT->AFR[0] & ~GPIO_AFRL_AFSEL3_Msk) | GPIO_AFRL_AFSEL3_0;
 
     USARTx->CR1 = USART_CR1_RE;
     USARTx->CR2 = 0U;
@@ -110,8 +106,7 @@ uint8_t APP_UsartTakePacket(uint8_t *data, uint16_t capacity, uint16_t *length)
         return 0U;
     }
     __disable_irq();
-    if ((APP_UsartRxPacketLength == 0U) ||
-        (APP_UsartRxPacketLength > capacity)) {
+    if ((APP_UsartRxPacketLength == 0U) || (APP_UsartRxPacketLength > capacity)) {
         __set_PRIMASK(primask);
         return 0U;
     }
@@ -135,8 +130,7 @@ void APP_UsartSend(const uint8_t *data, uint16_t length)
     /* Switch the half-duplex line to transmit, then restore receive mode. */
     /* 半双工线路切换到发送，完成后恢复接收模式。 */
     USART1->CR1 &= ~USART_CR1_RXNEIE;
-    USART1->CR1 = (USART1->CR1 & ~(USART_CR1_RE | USART_CR1_TE)) |
-                  USART_CR1_TE;
+    USART1->CR1 = (USART1->CR1 & ~(USART_CR1_RE | USART_CR1_TE)) | USART_CR1_TE;
     for (index = 0U; index < length; index++) {
         while ((USART1->SR & USART_SR_TXE) == 0U) {
         }
@@ -144,16 +138,14 @@ void APP_UsartSend(const uint8_t *data, uint16_t length)
     }
     while ((USART1->SR & USART_SR_TC) == 0U) {
     }
-    USART1->CR1 = (USART1->CR1 & ~(USART_CR1_RE | USART_CR1_TE)) |
-                  USART_CR1_RE | USART_CR1_RXNEIE;
+    USART1->CR1 = (USART1->CR1 & ~(USART_CR1_RE | USART_CR1_TE)) | USART_CR1_RE | USART_CR1_RXNEIE;
 }
 
 /** Handle USART1 RX and error interrupts / 处理 USART1 接收及错误中断. */
 void USART1_IRQHandler(void)
 {
-    const uint32_t status = USART1->SR;
-    const uint32_t error_flags = USART_SR_ORE | USART_SR_FE |
-                                 USART_SR_NE | USART_SR_PE;
+    const uint32_t status      = USART1->SR;
+    const uint32_t error_flags = USART_SR_ORE | USART_SR_FE | USART_SR_NE | USART_SR_PE;
 
     if ((status & error_flags) != 0U) {
         (void)USART1->DR;

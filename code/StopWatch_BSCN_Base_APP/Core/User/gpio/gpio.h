@@ -27,9 +27,9 @@ extern "C" {
 #define TF_PWR_EN_GPIO_PORT GPIOB
 #define TF_PWR_EN_GPIO_PIN  LL_GPIO_PIN_0
 
-#define LORA_RESET_IDLE     0U
-#define LORA_RESET_REQUEST  1U
-#define LORA_RESET_ACTIVE   2U
+#define LORA_RESET_IDLE    0U
+#define LORA_RESET_REQUEST 1U
+#define LORA_RESET_ACTIVE  2U
 
 extern volatile uint8_t sd_card_inserted;
 extern volatile uint8_t lora_reset_flag;
