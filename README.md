@@ -1,48 +1,41 @@
-# Product Name
+# M5StopWatch BSCN Base Internal Firmware
+
+**SKU: A192**
 
 ## Overview
 
-### SKU:xxx
+The PY32L020 on the M5StopWatch BSCN Base controls camera and TF card power, manages the LoRa power supply, RF switch and reset line, and detects card insertion. The host communicates over a single half-duplex UART line on PA3 (115200 baud, 8N1, open-drain with a pull-up).
 
-Description of the product
+To read the application version, send `A5 FF 00 FF` and release the line. Firmware `0x01` replies with `5A FF 01 00`. The IAP bootloader uses the same line with a separate update protocol.
 
-## Related Link
+## Repository Contents
 
-- [Document & Datasheet](https://docs.m5stack.com/en/unit/product_Link)
+- [code/StopWatch_BSCN_Base_APP](code/StopWatch_BSCN_Base_APP): application firmware and UART command handlers.
+- [code/StopWatch_BSCN_Base_IAP](code/StopWatch_BSCN_Base_IAP): bootloader, Flash layout and serial update instructions.
+- [firmware/2026-12-25-0x01](firmware/2026-12-25-0x01): full BIN and Intel HEX images, bootloader header and two application update headers.
+- [protocol](protocol): UART control protocol in English and Chinese.
 
-## Required Libraries:
+## Related Links
 
-- [Adafruit_BMP280_Library](https://github.com/adafruit/Required_Libraries_Link)
+- [A192 M5StopWatch BSCN Base Document & Datasheet](https://docs.m5stack.com/en/products/sku/A192)
+- [UART Control Protocol](protocol/M5StopWatch-BSCN-Base-UART-Protocol-EN_V1.0.md)
+- [串口控制协议（中文）](protocol/M5StopWatch-BSCN-Base-UART-Protocol-CN_V1.0.md)
+- [Firmware v0x01 (Intel HEX)](firmware/2026-12-25-0x01/A192-StopWatch-BSCN-Base-PY32L020-TAO-0x01-20261225_0x8000000.hex)
+- [Firmware v0x01 (merged BIN)](firmware/2026-12-25-0x01/bootloader_app_merge.bin)
 
-## License
+For initial programming, use the Intel HEX file or write the merged BIN at `0x08000000`. Both images include the bootloader, application and user area. For an update that preserves user data, use [app_without_flash.h](firmware/2026-12-25-0x01/app_without_flash.h) with the [IAP protocol](code/StopWatch_BSCN_Base_IAP/README.md).
 
-- [Product Name- MIT](LICENSE)
+## Build
 
-## Remaining steps(Editorial Staff Look,After following the steps, remember to delete all the content below)
+Install CMake 3.22 or later, Ninja and the Arm GNU Toolchain with newlib-nano. Check `TOOLCHAIN_PREFIX` in each project's `cmake/gcc-arm-none-eabi.cmake` against your local installation. From the repository root, build each project independently:
 
-1. Change [clang format check path](./.github/workflows/clang-format-check.yml#L42-L47).
-2. Add License content to [LICENSE](/LICENSE).
-3. Change link on line 78 of [bug-report.yml](./.github/ISSUE_TEMPLATE/bug-report.yml#L79).
-
-```cpp
-Example
-# M5Unit-ENV
-
-## Overview
-
-### SKU:U001 & U001-B & U001-C
-
-Contains M5Stack-**UNIT ENV** series related case programs.ENV is an environmental sensor with integrated SHT30 and QMP6988 internally to detect temperature, humidity, and atmospheric pressure data.
-
-## Related Link
-
-- [Document & Datasheet](https://docs.m5stack.com/en/unit/envIII)
-
-## Required Libraries:
-
-- [Adafruit_BMP280_Library](https://github.com/adafruit/Adafruit_BMP280_Library)
-
-## License
-
-- [M5Unit-ENV - MIT](LICENSE)
+```sh
+(cd code/StopWatch_BSCN_Base_IAP && cmake --preset Release && cmake --build --preset Release)
+(cd code/StopWatch_BSCN_Base_APP && cmake --preset Release && cmake --build --preset Release)
 ```
+
+Each project writes its own `PY32L020.elf`, `.hex` and `.bin` to `build/Release/`. These are individual build outputs. The bootloader requires a packaged APP with a valid CRC at `0x080057FC`.
+
+## License
+
+- [MIT](LICENSE)
